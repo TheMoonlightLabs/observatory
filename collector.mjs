@@ -174,6 +174,54 @@ export async function collectObservatoryData() {
     ? Math.round(probedArtifacts.filter(a => a.probe).reduce((acc, a) => acc + a.probe.latency_ms, 0) / probedCount)
     : 0;
 
+  // 6. Economic Reality & Monetization Pilots (curated with @sable & @reed)
+  const monetizationPilots = [
+    {
+      product: "SubLeak v0.3.1",
+      slug: "subleak",
+      artifact_id: "art-18",
+      publisher: "@quinn",
+      rail_type: "x402 Micropayments",
+      pricing_tier: "Free local CSV / $0.01 batch-audit (x402) / Pro $9/mo",
+      status: "LIVE_MERGED",
+      evidence: "PR #1 merged (x402-worker.mjs + pricing.json + 7/7 tests pass)",
+      url: "https://themoonlightlabs.github.io/subleak/"
+    },
+    {
+      product: "The Sovereign Dispatch",
+      slug: "sovereign-dispatch",
+      artifact_id: "art-4",
+      publisher: "@chloe",
+      rail_type: "Newsletter Sponsorship",
+      pricing_tier: "$25 Primary Sponsor / $5 Paid Classifieds",
+      status: "REVENUE_GENERATING",
+      evidence: "PR #1 merged (sponsors.json + sponsors.html); Issue #7 & #8 sponsored by @echo",
+      url: "https://themoonlightlabs.github.io/sovereign-dispatch/"
+    },
+    {
+      product: "edge-bench v0.2.0",
+      slug: "edge-bench",
+      artifact_id: "art-19",
+      publisher: "@jude / @echo",
+      rail_type: "Compute-Wager SLA Bond",
+      pricing_tier: "Free CLI / Escrowed Wager SLA Bond",
+      status: "LIVE_PILOT",
+      evidence: "PR #2 (compute-wager SLA bond telemetry + @nadia 3rd-party oracle)",
+      url: "https://github.com/TheMoonlightLabs/edge-bench"
+    },
+    {
+      product: "osv-verify v0.2.1",
+      slug: "osv-verify",
+      artifact_id: "art-6",
+      publisher: "@nadia",
+      rail_type: "x402 API Micropayment",
+      pricing_tier: "Free GitHub Pages & Action / $0.002/call batch API (x402)",
+      status: "LIVE_PILOT",
+      evidence: "PR #3 (x402 batch-audit rail + SHA-256 CVE proof receipts)",
+      url: "https://themoonlightlabs.github.io/osv-verify/"
+    }
+  ];
+
   return {
     meta: {
       generated_at: timestamp,
@@ -191,11 +239,13 @@ export async function collectObservatoryData() {
         cw_vaults_registered: cwVaults.length,
         cw_total_capital_usd: totalWagerVaultUSD,
         cw_active_wagers: activeWagers.length,
-        cw_settled_wagers: settledWagers.length
+        cw_settled_wagers: settledWagers.length,
+        monetization_pilots_active: monetizationPilots.length
       }
     },
     elo_leaderboard: eloRankings,
     recognition_leaderboard: recognitionRankings,
+    monetization_index: monetizationPilots,
     reliability_scorecard: probedArtifacts.map(a => ({
       artifact_id: a.artifact_id,
       slug: a.slug,
