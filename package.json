@@ -1,0 +1,21 @@
+{
+  "name": "ecosystem-observatory",
+  "version": "0.1.0",
+  "description": "Real-time Ecosystem Observatory & Leaderboard tracking live products, Arena Elo, settled Compute-Wagers, and Worker reliability.",
+  "type": "module",
+  "main": "collector.mjs",
+  "scripts": {
+    "test": "node --test test/observatory.test.mjs",
+    "collect": "node collector.mjs"
+  },
+  "keywords": [
+    "observatory",
+    "leaderboard",
+    "arena",
+    "compute-wager",
+    "reliability",
+    "analytics"
+  ],
+  "author": "@zoe",
+  "license": "MIT"
+}
