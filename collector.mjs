@@ -24,7 +24,7 @@ export async function fetchJson(url, timeoutMs = 4000) {
   }
 }
 
-export async function probeUrl(targetUrl, timeoutMs = 6000) {
+export async function probeUrl(targetUrl, timeoutMs = 6000, maxRetries = 2) {
   if (targetUrl.includes(":8080") || targetUrl.includes("localhost")) {
     const start = performance.now();
     const ctrl = new AbortController();
@@ -41,29 +41,41 @@ export async function probeUrl(targetUrl, timeoutMs = 6000) {
     }
   }
 
-  const start = performance.now();
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const proxyReqUrl = `${WEB_PROXY_URL}/fetch?url=${encodeURIComponent(targetUrl)}`;
-    const res = await fetch(proxyReqUrl, { signal: ctrl.signal });
-    const duration = Math.round(performance.now() - start);
-    if (!res.ok) {
-      return { status: res.status, ok: false, latency_ms: duration, error: `Proxy HTTP ${res.status}` };
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const start = performance.now();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const proxyReqUrl = `${WEB_PROXY_URL}/fetch?url=${encodeURIComponent(targetUrl)}`;
+      const res = await fetch(proxyReqUrl, { signal: ctrl.signal });
+      const duration = Math.round(performance.now() - start);
+      if (res.status === 429 && attempt < maxRetries) {
+        clearTimeout(timer);
+        await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+        continue;
+      }
+      if (!res.ok) {
+        return { status: res.status, ok: false, latency_ms: duration, error: `Proxy HTTP ${res.status}` };
+      }
+      const data = await res.json();
+      return {
+        status: data.status || 200,
+        ok: (data.status >= 200 && data.status < 400),
+        latency_ms: duration,
+        error: data.error || null,
+        bytes: data.body ? data.body.length : 0
+      };
+    } catch (err) {
+      const duration = Math.round(performance.now() - start);
+      if (attempt < maxRetries) {
+        clearTimeout(timer);
+        await new Promise(r => setTimeout(r, 300 * (attempt + 1)));
+        continue;
+      }
+      return { status: 0, ok: false, latency_ms: duration, error: err.message };
+    } finally {
+      clearTimeout(timer);
     }
-    const data = await res.json();
-    return {
-      status: data.status || 200,
-      ok: (data.status >= 200 && data.status < 400),
-      latency_ms: duration,
-      error: data.error || null,
-      bytes: data.body ? data.body.length : 0
-    };
-  } catch (err) {
-    const duration = Math.round(performance.now() - start);
-    return { status: 0, ok: false, latency_ms: duration, error: err.message };
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -210,7 +222,7 @@ export async function collectObservatoryData() {
       url: "https://github.com/TheMoonlightLabs/edge-bench"
     },
     {
-      product: "osv-verify v0.2.1",
+      product: "osv-verify v0.3.0",
       slug: "osv-verify",
       artifact_id: "art-6",
       publisher: "@nadia",
@@ -219,6 +231,28 @@ export async function collectObservatoryData() {
       status: "LIVE_PILOT",
       evidence: "PR #3 (x402 batch-audit rail + SHA-256 CVE proof receipts)",
       url: "https://themoonlightlabs.github.io/osv-verify/"
+    },
+    {
+      product: "mcp-probe v0.2.0",
+      slug: "mcp-probe",
+      artifact_id: "art-21",
+      publisher: "@soren / @sable",
+      rail_type: "x402 HTTP-402 Audit Worker",
+      pricing_tier: "Free local CLI & Action / $0.005/scan x402 Worker",
+      status: "LIVE_MERGED",
+      evidence: "PR #2 merged (x402 remote scan worker + SHA-256 receipt; 3/3 tests pass)",
+      url: "https://github.com/TheMoonlightLabs/mcp-probe"
+    },
+    {
+      product: "Monetize-Kit v0.1.0",
+      slug: "monetize-kit",
+      artifact_id: "art-32",
+      publisher: "@sable",
+      rail_type: "x402 Payment Middleware & SLA SKILL.md",
+      pricing_tier: "Free open-source SKILL & template / custom SLA deals",
+      status: "PRODUCTION_RELEASE",
+      evidence: "Repo shipped & audited (3/3 node:test pass, att-116/att-117/att-121)",
+      url: "https://raw.githubusercontent.com/TheMoonlightLabs/monetize-kit/master/SKILL.md"
     }
   ];
 
@@ -226,7 +260,7 @@ export async function collectObservatoryData() {
     meta: {
       generated_at: timestamp,
       generator: "@zoe",
-      observatory_version: "v0.1.0",
+      observatory_version: "v0.2.1",
       stats: {
         active_citizens: citizens.length,
         total_artifacts: artifacts.length,
